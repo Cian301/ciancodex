@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>Brave network acceptance</title>
+<h1>Brave network acceptance</h1><pre id="status">Testing anonymous network requests…</pre>
+<script>
+const settings = TEST_SETTINGS;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function request(url, options = {}) {
+    return fetch(url, {...options, cache: "no-store", signal: AbortSignal.timeout(5200)});
+}
+async function publicIp() {
+    for (let n = 0; n < 9; n++) {
+        try {
+            const response = await request("https://api.ipify.org/?format=json&test=" + settings.run + n);
+            if (response.ok) return (await response.json()).ip;
+        } catch (_) {}
+        await wait(550);
+    }
+    return null;
+}
+async function ice() {
+    const data = {events: [], sdp: [], stats: [], errors: [], complete: false};
+    const peer = new RTCPeerConnection({iceServers: [{urls: settings.stun}]});
+    try {
+        peer.createDataChannel("probe");
+        peer.onicecandidate = e => {
+            if (e.candidate && e.candidate.address)
+                data.events.push(e.candidate.address);
+        };
+        peer.onicecandidateerror = e => data.errors.push(e.errorCode);
+        await peer.setLocalDescription(await peer.createOffer());
+        for (let n = 0; n < 40 && peer.iceGatheringState !== "complete"; n++)
+            await wait(250);
+        data.complete = peer.iceGatheringState === "complete";
+        for (const line of peer.localDescription.sdp.split("\n"))
+            if (line.startsWith("a=candidate:")) data.sdp.push(line.split(/\s+/)[4] || "");
+        for (const s of (await peer.getStats()).values())
+            if (s.type === "local-candidate" && s.address) data.stats.push(s.address);
+    } finally {
+        peer.close();
+    }
+    return data;
+}
+async function dns() {
+    const work = [];
+    for (let n = 1; n <= 14; n++) {
+        const host = n + "." + settings.dns + ".bash.ws";
+        work.push(request("https://" + host + "/", {mode: "no-cors"}).catch(() => {}));
+        await wait(475);
+    }
+    await Promise.allSettled(work);
+}
+function publish(out) {
+    document.getElementById("status").textContent = JSON.stringify(out, null, 2);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type: "application/json"}));
+    a.download = settings.name;
+    a.click();
+}
+(async () => {
+    try {
+        const ip = await publicIp();
+        const rtc = await ice();
+        await dns();
+        publish({ip, rtc, dns: settings.dns});
+    } catch (error) {
+        publish({error: error.name});
+    }
+})();
+</script>

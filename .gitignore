@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+runtime.json
+ingress-follow-policy.json
+acceptance.json
+status.json
+*follow-status.json
+*follow-owner.json
+*.log
+BraveProfile/
+downloads/
+core/
