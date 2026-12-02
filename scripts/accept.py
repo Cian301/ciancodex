@@ -167,3 +167,4 @@ def verify(root):
         for sock in sockets:
             sock.close()
         result_path.unlink(missing_ok=True)
+
