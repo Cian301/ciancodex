@@ -184,6 +184,8 @@ def setup(args):
     expected = ipaddress.ip_address(args.exit_ip)
     if expected.version != 4 or not expected.is_global:
         raise ValueError('Supply the expected exact public IPv4')
+    if args.exit_country is not None and not re.fullmatch(r'[A-Z]{2}', args.exit_country):
+        raise ValueError('Supply a two-letter country code such as JP')
     if args.root.exists():
         raise ValueError('Runtime already exists. Preserve it and use verify or a separate staging directory.')
     if ports():
@@ -213,7 +215,8 @@ def setup(args):
         (stage / PROFILE / 'Default').mkdir(parents=True)
         (stage / 'downloads').mkdir()
         for name, value in {
-            'runtime.json': {'expected_ip': str(expected), 'main_config_dir': str(args.clash_dir),
+            'runtime.json': {'expected_ip': str(expected), 'expected_country': args.exit_country,
+                             'main_config_dir': str(args.clash_dir),
                              'brave': brave, 'core_executable': str(core), 'core_sha256': digest(core)},
             'ingress-follow-policy.json': {'schema': 1, 'mode': 'manual-group', 'group': args.group},
             f'{PROFILE}/Default/Preferences': {
@@ -230,7 +233,8 @@ def setup(args):
             shutil.rmtree(stage)
         raise
     print(json.dumps({'configured': str(args.root), 'brave_version': brave['version'],
-                      'group': args.group, 'expected_ip': str(expected), 'verified': False}, ensure_ascii=False))
+                      'group': args.group, 'expected_ip': str(expected),
+                      'expected_country': args.exit_country, 'verified': False}, ensure_ascii=False))
 
 
 def state(root):
@@ -351,6 +355,7 @@ def main():
     commands.add_parser('scan')
     configure = commands.add_parser('setup')
     configure.add_argument('--exit-ip', required=True)
+    configure.add_argument('--exit-country', type=str.upper, help='Expected two-letter country code from Cloudflare')
     configure.add_argument('--group', required=True)
     for command in ('verify', 'publish', 'launch', 'status', 'stop', 'resume', 'rebind'):
         commands.add_parser(command)

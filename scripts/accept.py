@@ -111,6 +111,8 @@ def verify(root):
         raise ValueError('Anonymous DNS provider returned an unexpected test ID')
     external_exit = get_via_gate('www.cloudflare.com', '/cdn-cgi/trace').decode('ascii')
     exit_row = dict(row.split('=', 1) for row in external_exit.splitlines() if '=' in row)
+    expected_country = cfg.get('expected_country')
+    actual_country = exit_row.get('loc')
     sockets = []
     try:
         with tempfile.TemporaryDirectory(prefix='ciancodex-check-') as temporary:
@@ -152,11 +154,13 @@ def verify(root):
             dns = dns_evidence(netlog, marker)
             passed = (files == file_identity(root)
                       and measured.get('ip') == exit_row.get('ip') == cfg['expected_ip']
+                      and (expected_country is None or actual_country == expected_country)
                       and measured['rtc']['complete'] is True and ice == 0 and not any(udp)
                       and dns['proxied_test_names'] >= 2 and dns['public_recursive_resolvers'] > 0
                       and dns['browser_local_dns_test_names'] == dns['windows_dns_cache_test_names'] == 0)
             report = {'passed': passed, 'tested_at': time.time(), 'expected_ip': cfg['expected_ip'],
                       'browser_ip': measured.get('ip'), 'gateway_ip': exit_row.get('ip'),
+                      'expected_country': expected_country, 'gateway_country': actual_country,
                       'ice_complete': measured['rtc']['complete'], 'exposed_ice_addresses': ice,
                       'udp_received_ipv4_ipv6': udp, 'dns': dns, 'files': files}
             if not atomic_json(root / 'acceptance.json', report):

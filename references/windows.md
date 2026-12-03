@@ -13,6 +13,8 @@ python -B scripts/deploy.py verify
 python -B scripts/deploy.py publish
 ```
 
+用户指定地区时，在 `setup` 中加入 `--exit-country JP`（按实际地区代码填写）。首次验收和中转切换会核对精确 IPv4 与 Cloudflare 的 `loc` 字段。配置了地区时，检测结果缺少地区或报告其他地区都会使这两步校验失败。日常出口探测仍采用只监测模式。
+
 默认运行目录为 `%LOCALAPPDATA%\Ciancodex`。三个专用端口为 17894、17895、17896。有占用时先核对进程归属。若同机已有使用这组端口的可用部署，维护已有部署。脚本不会关停其他代理或重配普通浏览器。扫描仅列出当前实际选中固定 SOCKS5 且能解析到具体中转的 `select` 组。Clash 自动组、DIRECT、共享出口和嵌套自动路径均不适用。如果没有合格组，先由用户在 Clash 选好现有固定 SOCKS5 与中转，再扫描；不代用户改订阅、拨号或节点。
 
 配置由两个连续的本机只读快照建立。支持经进程身份校验的 Clash 本地控制管道，含已知的 sidecar-release/production 真实实例差异。最终节点的连接参数只留在本机的 `core/config.yaml`。新 profile 与专用下载目录都在运行目录下。安装目录、配置、浏览器数据以及验收记录均随主机生成；迁移时在新电脑重跑，GitHub 只放技能源码。

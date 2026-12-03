@@ -410,7 +410,7 @@ def core_request(config, method, path, body=None):
         connection.close()
 
 
-def probe_primary(expected):
+def probe_primary(expected, expected_country=None):
     checks = []
     for host, path in [('www.cloudflare.com', '/cdn-cgi/trace'), ('api.ipify.org', '/')]:
         connection = http.client.HTTPSConnection('127.0.0.1', 17895, timeout=8,
@@ -423,6 +423,9 @@ def probe_primary(expected):
             values = dict(s.split('=', 1) for s in body.splitlines() if '=' in s)
             ip = values.get('ip', body.strip())
             checks.append(response.status == 200 and ip == expected)
+            if host == 'www.cloudflare.com' and expected_country is not None:
+                if values.get('loc') != expected_country:
+                    raise FollowError('exit_country_mismatch')
         except FollowError:
             raise
         except Exception:
@@ -457,8 +460,8 @@ class Follower:
                  request=core_request, probe=None, sleep=time.sleep):
         self.root, self.main_dir = root, main_dir
         self.snapshot, self.request, self.sleep = snapshot, request, sleep
-        self.expected = json.loads((root / 'runtime.json').read_text(encoding='utf-8'))['expected_ip']
-        self.probe = probe or (lambda: probe_primary(self.expected))
+        runtime = json.loads((root / 'runtime.json').read_text(encoding='utf-8'))
+        self.probe = probe or (lambda: probe_primary(runtime['expected_ip'], runtime.get('expected_country')))
         self.config_path = root / 'core/config.yaml'
         self.template = read_mapping(self.config_path)
         validate_template(self.template)

@@ -7,7 +7,7 @@ description: 在 Windows x64 部署、迁移或排查走 Clash Verge Rev 专用�
 
 1. 用目标机的 Python 3.12+ 运行 `scripts/deploy.py scan`。只读检查用户级 Brave 签名和版本、Mihomo、专用端口及当前可用的 Clash 手动组。已有部署先查 `status`，保护其 profile、绑定和本机配置。扫描报缺项时读 [部署参考](references/windows.md)。
 2. 从用户取得该机应使用的**精确公网 IPv4**。使用已确认的手动组。候选不明确时只列名称让用户选。要求该组实际选中固定 SOCKS5，且其 dialer 指向具体中转。脚本在本机读取并绑定当前路由，Clash 的节点选择由用户操作。
-3. 执行 `setup --exit-ip <公网IPv4> --group <已确认组>`，然后执行 `verify`。只用无账号请求。成功必须同时取得网关与浏览器的相同公网 IP、完整 ICE 测试和 DNS 查询证据。失败先排查相应层，保留用户浏览器窗口。外部检测站不可用时把对应项目记为未验证。
+3. 执行 `setup --exit-ip <公网IPv4> --group <已确认组>`，然后执行 `verify`。用户指定地区时，在 `setup` 加 `--exit-country <两字母代码>`，验收同时核对 Cloudflare 返回的地区。只用无账号请求，核对网关与浏览器的精确出口、完整 ICE 测试和 DNS 查询证据。外部检测站不可用时把对应项目记为未验证。
 4. 只有 `verify` 通过才执行 `publish` 创建桌面入口。报告实际入口、测试出口、WebRTC 和 DNS 结果。让用户平时从该入口打开专用 Brave。
 
 ## 部署边界
